@@ -39,3 +39,24 @@ export const cvSkills = sqliteTable(
     index('cv_skills_skill_idx').on(t.skill),
   ],
 );
+
+export const tailoredCvs = sqliteTable('tailored_cvs', {
+  id: text().primaryKey(),
+  offerId: int('offer_id')
+    .notNull()
+    .unique()
+    .references(() => offerTable.id, { onDelete: 'cascade' }),
+  profileId: text('profile_id')
+    .notNull()
+    .references(() => cvProfiles.id, { onDelete: 'cascade' }),
+  model: text(),
+  data: text('data', { mode: 'json' }).$type<CvProfile>().notNull(),
+  changes: text('changes', { mode: 'json' }).$type<string[]>().notNull(),
+  gaps: text('gaps', { mode: 'json' }).$type<string[]>().notNull(),
+  createdAt: int('created_at', { mode: 'timestamp' })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: int('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});

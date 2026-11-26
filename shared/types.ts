@@ -5,6 +5,20 @@ export interface Offer {
   match: number | null;
   url: string;
   description: string;
+  /** Id del CV adaptado a esta oferta, si ya se generó. */
+  tailoredCvId: string | null;
+}
+
+export interface TailoredCvResult {
+  id: string;
+  offer: {
+    id: number;
+    title: string;
+    company: string;
+    url: string;
+  };
+  changes: string[];
+  gaps: string[];
 }
 
 export type ProviderId = 'openai' | 'anthropic' | 'compatible';

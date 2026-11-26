@@ -9,6 +9,7 @@ const OfferSchema = z.object({
   match: z.number().nullable(),
   url: z.string(),
   description: z.string(),
+  tailoredCvId: z.string().nullable(),
 });
 
 const OffersResponseSchema = z.object({ offers: z.array(OfferSchema) });

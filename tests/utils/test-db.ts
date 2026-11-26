@@ -40,6 +40,21 @@ CREATE TABLE IF NOT EXISTS offers (
   url text NOT NULL UNIQUE,
   created_at integer NOT NULL
 );
+CREATE TABLE IF NOT EXISTS tailored_cvs (
+  id text PRIMARY KEY,
+  offer_id integer NOT NULL UNIQUE,
+  profile_id text NOT NULL,
+  model text,
+  data text NOT NULL,
+  changes text NOT NULL,
+  gaps text NOT NULL,
+  created_at integer NOT NULL,
+  updated_at integer NOT NULL,
+  CONSTRAINT fk_tailored_cvs_offer_id_offers_id_fk FOREIGN KEY (offer_id)
+    REFERENCES offers(id) ON DELETE CASCADE,
+  CONSTRAINT fk_tailored_cvs_profile_id_cv_profiles_id_fk FOREIGN KEY (profile_id)
+    REFERENCES cv_profiles(id) ON DELETE CASCADE
+);
 CREATE INDEX IF NOT EXISTS cv_skills_skill_idx ON cv_skills (skill);
 `;
 
@@ -69,28 +84,100 @@ export interface SeedOffer {
   description?: string;
 }
 
+export interface SeedExperience {
+  company: string;
+  title: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  isCurrent?: boolean;
+  description?: string | null;
+  achievements?: string[];
+}
+
 export interface SeedCv {
   fullName?: string | null;
   email?: string | null;
   headline?: string | null;
   location?: string | null;
+  summary?: string | null;
   skills?: string[];
+  experience?: SeedExperience[];
 }
 
 export interface TestDb {
   reset(): void;
   seedOffers(offers: SeedOffer[]): void;
   seedCv(profile?: SeedCv): string;
+  seedTailoredCv(offerId: number, profile?: SeedCv): { id: string; profileId: string };
   close(): void;
+}
+
+function buildCv(profile: SeedCv = {}) {
+  return {
+    fullName: profile.fullName ?? 'Ada Lovelace',
+    email: profile.email ?? 'ada@example.test',
+    phone: null,
+    location: profile.location ?? 'Santiago, Chile',
+    headline: profile.headline ?? 'Desarrolladora Full Stack',
+    summary: profile.summary ?? 'Perfil de prueba para la suite e2e.',
+    links: [],
+    skills: profile.skills ?? ['TypeScript', 'Vue', 'Node.js'],
+    experience: (profile.experience ?? []).map((item) => ({
+      company: item.company,
+      title: item.title,
+      startDate: item.startDate ?? null,
+      endDate: item.endDate ?? null,
+      isCurrent: item.isCurrent ?? false,
+      description: item.description ?? null,
+      achievements: item.achievements ?? [],
+    })),
+    education: [],
+    languages: [],
+    certifications: [],
+  };
 }
 
 export function createTestDb(): TestDb {
   const sqlite = openConnection();
   let cvSeed = 0;
 
+  function insertCv(profile: SeedCv = {}): string {
+    cvSeed += 1;
+    const id = randomUUID();
+    const data = buildCv(profile);
+    const skills = [...new Set(data.skills.map((skill) => skill.trim().toLowerCase()))].filter(
+      Boolean,
+    );
+
+    const insertProfile = sqlite.prepare(`
+      INSERT INTO cv_profiles (id, created_at, full_name, email, headline, location, data)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    const insertSkill = sqlite.prepare(
+      'INSERT INTO cv_skills (id, profile_id, skill) VALUES (?, ?, ?)',
+    );
+
+    const insertAll = sqlite.transaction(() => {
+      insertProfile.run(
+        id,
+        Math.floor(Date.now() / 1000) + cvSeed,
+        data.fullName,
+        data.email,
+        data.headline,
+        data.location,
+        JSON.stringify(data),
+      );
+      for (const skill of skills) insertSkill.run(randomUUID(), id, skill);
+    });
+
+    insertAll();
+    return id;
+  }
+
   return {
     reset() {
       sqlite.exec(`
+        DELETE FROM tailored_cvs;
         DELETE FROM cv_skills;
         DELETE FROM cv_profiles;
         DELETE FROM offers;
@@ -121,50 +208,33 @@ export function createTestDb(): TestDb {
       insertAll(offers);
     },
 
-    seedCv(profile = {}) {
-      cvSeed += 1;
+    seedCv: insertCv,
+
+    seedTailoredCv(offerId, profile = {}) {
+      const profileId = insertCv(profile);
       const id = randomUUID();
-      const data = {
-        fullName: profile.fullName ?? 'Ada Lovelace',
-        email: profile.email ?? 'ada@example.test',
-        phone: null,
-        location: profile.location ?? 'Santiago, Chile',
-        headline: profile.headline ?? 'Desarrolladora Full Stack',
-        summary: 'Perfil de prueba para la suite e2e.',
-        links: [],
-        skills: profile.skills ?? ['TypeScript', 'Vue', 'Node.js'],
-        experience: [],
-        education: [],
-        languages: [],
-        certifications: [],
-      };
-      const skills = [...new Set(data.skills.map((skill) => skill.trim().toLowerCase()))].filter(
-        Boolean,
-      );
+      const now = Math.floor(Date.now() / 1000);
+      const data = buildCv(profile);
 
-      const insertProfile = sqlite.prepare(`
-        INSERT INTO cv_profiles (id, created_at, full_name, email, headline, location, data)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `);
-      const insertSkill = sqlite.prepare(
-        'INSERT INTO cv_skills (id, profile_id, skill) VALUES (?, ?, ?)',
-      );
-
-      const insertAll = sqlite.transaction(() => {
-        insertProfile.run(
+      sqlite
+        .prepare(
+          `INSERT INTO tailored_cvs
+            (id, offer_id, profile_id, model, data, changes, gaps, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
           id,
-          Math.floor(Date.now() / 1000) + cvSeed,
-          data.fullName,
-          data.email,
-          data.headline,
-          data.location,
+          offerId,
+          profileId,
+          'test:model',
           JSON.stringify(data),
+          JSON.stringify(['Resumen y skills reordenados para la oferta']),
+          JSON.stringify(['Experiencia con Kubernetes']),
+          now,
+          now,
         );
-        for (const skill of skills) insertSkill.run(randomUUID(), id, skill);
-      });
 
-      insertAll();
-      return id;
+      return { id, profileId };
     },
 
     close() {

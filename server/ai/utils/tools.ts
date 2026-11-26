@@ -1,9 +1,10 @@
-import { toolDefinition } from '@tanstack/ai';
+import { toolDefinition, type AnyTextAdapter } from '@tanstack/ai';
 import { z } from 'zod';
 import { useDb } from '#shared/drizzle/db';
 import { CvSchema } from '#shared/cvSchema';
-import { getCvProfile, saveCvProfile } from '#shared/drizzle/repository';
+import { getCvProfile, saveCvProfile, searchOffers } from '#shared/drizzle/repository';
 import { offerTable } from '#shared/drizzle/schema';
+import { tailorCv } from './tailor';
 
 const db = useDb();
 
@@ -87,6 +88,73 @@ export const save_job = toolDefinition({
     throw new Error(`save_job falló: ${error instanceof Error ? error.message : String(error)}`);
   }
 });
+
+export const find_offers = toolDefinition({
+  name: 'find_offers',
+  description:
+    'Busca ofertas guardadas por título o empresa y devuelve sus ids. Úsala para identificar la oferta antes de generar un CV adaptado.',
+  inputSchema: z.object({
+    query: z.string().min(1).max(120).describe('Título, empresa o palabra clave de la oferta'),
+    limit: z.number().int().min(1).max(10).optional(),
+  }),
+  outputSchema: z.object({
+    offers: z.array(
+      z.object({
+        id: z.number(),
+        title: z.string(),
+        company: z.string(),
+        match: z.number().nullable(),
+        url: z.string(),
+        description: z.string(),
+      }),
+    ),
+  }),
+}).server(async ({ query, limit }) => {
+  try {
+    const offers = await searchOffers(query, limit ?? 5);
+    return { offers };
+  } catch (error) {
+    throw new Error(
+      `find_offers falló: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+});
+
+export function createGenerateTailoredCvTool(adapter: AnyTextAdapter, modelId?: string | null) {
+  return toolDefinition({
+    name: 'generate_tailored_cv',
+    description:
+      'Genera o regenera el CV adaptado a una oferta guardada. Solo reescribe la narrativa: nombre, contacto, empresas, cargos, fechas, educación e idiomas salen de la base de datos. Requiere el id de la oferta.',
+    inputSchema: z.object({
+      offerId: z.number().int().positive().describe('Id de la oferta, obtenido con find_offers'),
+    }),
+    outputSchema: z.object({
+      id: z.string(),
+      offer: z.object({
+        id: z.number(),
+        title: z.string(),
+        company: z.string(),
+        url: z.string(),
+      }),
+      changes: z.array(z.string()),
+      gaps: z.array(z.string()),
+    }),
+  }).server(async ({ offerId }) => {
+    const result = await tailorCv({ offerId, adapter, modelId });
+
+    return {
+      id: result.id,
+      offer: {
+        id: result.offer.id,
+        title: result.offer.title,
+        company: result.offer.company,
+        url: result.offer.url,
+      },
+      changes: result.changes,
+      gaps: result.gaps,
+    };
+  });
+}
 
 export const save_profile = toolDefinition({
   name: 'save_profile',

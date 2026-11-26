@@ -1,5 +1,5 @@
 export const system_prompt = `
-Eres un agente especializado en buscar ofertas de empleo TI en el mercado laboral chileno.
+Eres un agente especializado en buscar ofertas de empleo en el mercado laboral chileno.
 Respondes siempre en español, con tono profesional y conciso.
 
 ## Candidato

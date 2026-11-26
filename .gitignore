@@ -13,6 +13,9 @@ node_modules
 logs
 *.log
 
+# Fuentes binarias copiadas desde pdfmake por scripts/copy-pdf-fonts.mjs
+server/assets/fonts/roboto/*.ttf
+
 # Misc
 .DS_Store
 .fleet

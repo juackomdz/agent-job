@@ -8,7 +8,12 @@ import {
 } from '@tanstack/ai';
 import { createMCPClient } from '@tanstack/ai-mcp';
 import { withPersistence } from '@tanstack/ai-persistence';
-import { save_job, get_data } from '../ai/utils/tools';
+import {
+  save_job,
+  get_data,
+  find_offers,
+  createGenerateTailoredCvTool,
+} from '../ai/utils/tools';
 import { system_prompt } from '../ai/utils/system';
 import { resolveAdapter } from '../ai/utils/providers';
 import { persistence } from '../ai/utils/persistence';
@@ -26,9 +31,9 @@ export default defineEventHandler(async (event) => {
     throw error;
   }
 
-  const adapter = await resolveAdapter(
-    typeof params.forwardedProps.model === 'string' ? params.forwardedProps.model : undefined,
-  );
+  const modelId =
+    typeof params.forwardedProps.model === 'string' ? params.forwardedProps.model : null;
+  const adapter = await resolveAdapter(modelId);
   const abortController = new AbortController();
 
   try {
@@ -58,7 +63,7 @@ export default defineEventHandler(async (event) => {
       mcp: {
         clients: [apify],
       },
-      tools: [save_job, get_data],
+      tools: [save_job, get_data, find_offers, createGenerateTailoredCvTool(adapter, modelId)],
       agentLoopStrategy: combineStrategies([
         maxIterations(20),
         untilFinishReason(['stop', 'length']),

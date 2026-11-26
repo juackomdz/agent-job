@@ -41,16 +41,25 @@ function textOf(message: UIMessage): string {
   return out;
 }
 
+function hasTailoredCvPart(message: UIMessage): boolean {
+  return message.parts.some(
+    (part) => part.type === 'tool-call' && part.name === 'generate_tailored_cv',
+  );
+}
+
 const visibleMessages = computed(() =>
   messages.value.filter(
-    (m) => m.role === 'user' || (m.role === 'assistant' && textOf(m).trim().length > 0),
+    (m) =>
+      m.role === 'user' ||
+      (m.role === 'assistant' && (textOf(m).trim().length > 0 || hasTailoredCvPart(m))),
   ),
 );
 
 const showTyping = computed(() => {
   if (!isLoading.value) return false;
   const last = messages.value[messages.value.length - 1];
-  return !last || last.role !== 'assistant' || textOf(last).trim().length === 0;
+  if (!last || last.role !== 'assistant') return true;
+  return textOf(last).trim().length === 0 && !hasTailoredCvPart(last);
 });
 
 watch(messages, async () => {
@@ -89,7 +98,18 @@ watch(messages, async () => {
             class="chat-bubble max-w-[85%] text-sm whitespace-pre-wrap"
             :class="m.role === 'user' ? 'chat-bubble' : 'bg-base-200 text-base-content'"
           >
-            <TextPart :content="textOf(m)" :role="m.role === 'user' ? 'user' : 'assistant'" />
+            <template v-for="(part, index) in m.parts" :key="`${m.id}-${index}`">
+              <TextPart
+                v-if="part.type === 'text'"
+                :content="part.content"
+                :role="m.role === 'user' ? 'user' : 'assistant'"
+              />
+              <TailoredCvCard
+                v-else-if="part.type === 'tool-call' && part.name === 'generate_tailored_cv'"
+                :output="part.output"
+                :state="part.state"
+              />
+            </template>
           </div>
         </div>
 

@@ -10,6 +10,7 @@ import {
   createSortedRowModel,
 } from '@tanstack/vue-table';
 import type { Offer } from '#shared/types';
+import TailorCvButton from '../components/TailorCvButton.vue';
 
 export type OffersTableInstance = ReturnType<typeof useOffersTable>;
 
@@ -27,13 +28,13 @@ export function useOffersTable(offers: { value: Offer[] }, items: number = 10) {
       accessorKey: 'title',
       header: 'Oferta',
       cell: (info) => info.getValue(),
-      size: 400,
+      size: 360,
     },
     {
       accessorKey: 'company',
       header: 'Empresa',
       cell: (info) => info.getValue(),
-      size: 180,
+      size: 170,
     },
     {
       accessorKey: 'url',
@@ -49,7 +50,7 @@ export function useOffersTable(offers: { value: Offer[] }, items: number = 10) {
           },
           'Abrir',
         ),
-      size: 140,
+      size: 110,
       enableSorting: false,
     },
     {
@@ -57,6 +58,13 @@ export function useOffersTable(offers: { value: Offer[] }, items: number = 10) {
       header: 'Match',
       cell: (info) => `${info.getValue()}%`,
       size: 90,
+    },
+    {
+      id: 'tailoredCv',
+      header: 'CV',
+      cell: (info) => h(TailorCvButton, { offer: info.row.original }),
+      size: 170,
+      enableSorting: false,
     },
   ];
 

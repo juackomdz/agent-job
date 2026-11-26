@@ -10,51 +10,55 @@ Nuxt 4 (Vue 3 + TypeScript) job-search agent for the Chilean IT market. SSR app 
 - `pnpm build` → `pnpm start` runs the built server (`node --env-file=.env .output/server/index.mjs`; needs Node ≥ 22 for `--env-file`)
 - `pnpm generate` / `pnpm preview` — static build / preview
 - `pnpm lint` — oxlint (currently clean, keep it clean)
-- `pnpm fmt` / `pnpm fmt:check` — oxfmt, single quotes (`.oxfmtrc.json`). **oxfmt also formats Markdown**, so `pnpm fmt` also rewrites `README.md` / `AGENTS.md`.
-- `pnpm test:e2e` — e2e deterministas (excluye el tag `live`); el runner levanta la app y usa su propia BD en `.e2e/test.db` (ver Testing). The only test suite; no unit tests, no typecheck (vue-tsc is not installed).
-- `pnpm test:e2e:smoke` / `pnpm test:e2e:live` — solo los tags `smoke` / `live`. Los `live` necesitan el modelo local en `http://localhost:9931/v1` (y chat además `NUXT_TAVILY_API_KEY`).
+- `pnpm fmt` / `pnpm fmt:check` — oxfmt, single quotes (`.oxfmtrc.json`). **oxfmt also formats Markdown**, so `pnpm fmt` rewrites `README.md` / `AGENTS.md`.
+- `pnpm test:e2e` — deterministic e2e (excludes `live`); the only test suite (no unit tests, no typecheck — vue-tsc is not installed). The runner starts the app itself; see Testing.
+- `pnpm test:e2e:smoke` / `pnpm test:e2e:live` — tags `smoke` / `live` only. `live` needs an OpenAI-compatible model endpoint (default local; see Testing) and, for chat, `NUXT_APIFY_API_KEY`.
 - `pnpm db:push` / `db:generate` / `db:migrate` / `db:studio` — drizzle-kit (see Database)
 - `pnpm install` → runs `nuxt prepare` (postinstall); re-run it after adding deps or modules.
 - New native deps must be allowlisted in `allowBuilds` in `pnpm-workspace.yaml`, otherwise pnpm blocks their install scripts.
 
+## Testing (e2e)
+
+- `pnpm exec e2e run tests/<file>.e2e.ts:<line>` runs one test; CI: `pnpm exec e2e-web install chromium --with-deps` then `pnpm exec e2e run --tag smoke --reporter list,junit`. Keep new deterministic tests tagged `smoke`.
+- `e2e.config.ts` starts Nuxt with `E2E_TEST=1` (disables the DevTools overlay) and `DB_FILE_NAME=.e2e/test.db`; `workers: 1` because app and tests share one SQLite file. `.e2e/` is generated output (logs, traces, cache) — read it, don't edit it.
+- `tests/utils/test-db.ts` keeps a hand-written copy of the SQL schema; mirror any `shared/drizzle/schema.ts` change there (and generate a migration) or e2e breaks. The `db` fixture resets tables per test and exposes `seedOffers` / `seedCv`.
+- `app.open()` resolves before Vue hydration: call `waitForHydration(browser)` from `tests/utils/hydration.ts` before touching forms/chat (it waits for `window.__APP_READY__`, set by `app/plugins/e2e-ready.client.ts`).
+- `live` defaults: `E2E_MODEL_BASE_URL=http://localhost:9931/v1`, `E2E_MODEL_NAME=tester`, `E2E_MODEL_API_KEY=local`. `/api/cv` additionally needs a provider with structured output. The runner env does not pass Apify credentials, so live chat needs `NUXT_APIFY_API_KEY` from `.env`/process env.
+- Repo-local e2e guide: `.agents/skills/e2e/SKILL.md` (also `.claude/skills/e2e/`); `.mcp.json` registers `npx e2e mcp`.
+
 ## Env
 
-`.env` is gitignored and holds secrets — don't read it into the transcript and never commit it. `.env.example` is the template.
-
-| var                      | purpose                                                                   |
-| ------------------------ | ------------------------------------------------------------------------- |
-| `DB_FILE_NAME`           | SQLite file path (`process.env`; `*.db*` is gitignored)                   |
-| `NUXT_APIFY_API_KEY`     | Apify MCP bearer token; `/api/chat` returns 500 when missing              |
-| `NUXT_OPENAI_API_KEY`    | native OpenAI provider (only listed if set)                               |
-| `NUXT_ANTHROPIC_API_KEY` | native Anthropic provider (only listed if set)                            |
-| `NUXT_BASE_URL`          | OpenAI-compatible endpoint (`/models` must be available)                  |
-| `NUXT_MODEL_API_KEY`     | auth for the compatible endpoint (any non-empty string for local servers) |
-| `NUXT_DEFAULT_MODEL`     | preselected model id, e.g. `openai:gpt-5-mini`                            |
-
-- Models are **not** configured in `.env`: the catalog comes from the adapters' `OPENAI_CHAT_MODELS` / `ANTHROPIC_MODELS` plus `GET {NUXT_BASE_URL}/models` for the compatible endpoint.
-- Model ids are namespaced `proveedor:modelo`. `server/ai/utils/providers.ts` reads `useRuntimeConfig()` per call (not at import time), so new credentials show up after restarting the dev server; the UI fetches the catalog from `/api/models`.
+- `.env` is gitignored and holds secrets — don't read it into the transcript and never commit it. `.env.example` is the template.
+- `DB_FILE_NAME` — SQLite path required by `useDb()`; drizzle-kit falls back to `./agent-job.db` when unset. `*.db*` is gitignored.
+- `NUXT_APIFY_API_KEY` — Apify MCP bearer token; `POST /api/chat` returns 500 when missing.
+- `NUXT_OPENAI_API_KEY` / `NUXT_ANTHROPIC_API_KEY` — native providers, listed only when set.
+- `NUXT_BASE_URL` — OpenAI-compatible endpoint; must serve `/models` (Bearer `NUXT_MODEL_API_KEY`, any non-empty string for local servers).
+- `NUXT_DEFAULT_MODEL` — preselected model id, e.g. `openai:gpt-5-mini`.
+- Models are **not** configured in `.env`: the catalog comes from adapter lists (`OPENAI_CHAT_MODELS` filtered to chat models, `ANTHROPIC_MODELS`) plus `GET {NUXT_BASE_URL}/models`; compatible models cache 10 min on success / 60 s on failure, and a failed endpoint hides that provider. Only `openai | anthropic | compatible` are supported — `@tanstack/ai-gemini` is installed but not wired in.
+- Model ids are namespaced `provider:model`. `server/ai/utils/providers.ts` reads `useRuntimeConfig()` per call, so restart the dev server after changing credentials; the UI fetches `/api/models` and stores the id in the `ai-model` cookie.
 - Nuxt CLI and drizzle-kit load `.env`; `pnpm start` passes `--env-file`. The built server otherwise only sees the real process env.
+- README's Setup mentions a Tavily key; stale — there is no `NUXT_TAVILY_API_KEY` in the code or `.env.example`.
 
 ## Database (SQLite + drizzle)
 
-- `shared/drizzle/db.ts` — `useDb()` lazy singleton over `better-sqlite3` (WAL, foreign keys on). It calls `mkdirSync(dirname(process.env.DB_FILE_NAME!))`, so a missing/undefined `DB_FILE_NAME` throws on first use.
+- `shared/drizzle/db.ts` — `useDb()` lazy singleton over `better-sqlite3` (WAL, foreign keys on). `mkdirSync(dirname(process.env.DB_FILE_NAME!))` throws if `DB_FILE_NAME` is unset, despite drizzle-kit's fallback.
 - `server/ai/utils/tools.ts` calls `useDb()` at **module scope** → importing that module opens the DB, so a bad `DB_FILE_NAME` breaks `/api/chat` at import time, not only when a tool touches the DB.
-- drizzle-orm is `1.0.0-rc.4` → use the new API (`drizzle({ client })`, `int().primaryKey()`, `text({ length })`, `sqliteTable(name, cols, (t) => [primaryKey(...), index(...)])`). v0 snippets from docs/blogs won't compile.
-- **Migrations are committed**: edit `shared/drizzle/schema.ts`, then `pnpm db:generate` → `pnpm db:migrate`. Generated migrations live in `drizzle/<timestamp>_<name>/` (`migration.sql` + `snapshot.json`; 1.0 layout, no `meta/_journal.json`). The local `agent-job.db` tracks `__drizzle_migrations`, so this is the path in use; `db:push` is only a quick sync that skips history. drizzle-kit reads `process.env.DB_FILE_NAME` directly, not runtimeConfig.
+- drizzle-orm is `1.0.0-rc.4` → use the 1.0 API (`drizzle({ client })`, `int().primaryKey()`, `text({ length })`, `sqliteTable(name, cols, (t) => [primaryKey(...), index(...)])`); v0 snippets from docs/blogs won't compile.
+- **Migrations are committed**: edit `shared/drizzle/schema.ts`, then `pnpm db:generate` → `pnpm db:migrate`. Output is `drizzle/<timestamp>_<name>/` (`migration.sql` + `snapshot.json`; 1.0 layout, no `meta/_journal.json`). The local `agent-job.db` tracks `__drizzle_migrations`; `db:push` only syncs without history.
 - `shared/drizzle/repository.ts` — `saveCvProfile()` writes `cv_profiles` plus lowercased/deduped `cv_skills` in one transaction; `getCvProfile()` returns the latest row by `createdAt`.
 
 ## Architecture
 
-- `app/` is the Nuxt 4 `srcDir`. Components are auto-imported. `app/app.vue` wraps every route in the `dashboard` layout (sidebar: Panel / Chat / Subir CV / Todas tus ofertas). Tailwind v4 + daisyUI live in `app/assets/css/main.css` (`garden` plus a custom `claro` theme; the layout hardcodes `data-theme="garden"`).
+- `app/` is the Nuxt 4 `srcDir`; components are auto-imported. `app/app.vue` wraps every route in the `dashboard` layout (sidebar: Panel / Chat / Subir CV / Todas tus ofertas). Tailwind v4 + daisyUI live in `app/assets/css/main.css` (`garden` plus a custom `claro` theme; the layout hardcodes `data-theme="garden"`).
 - Pages: `index.vue` (stats + top offers, SSR `useFetch`), `chat.vue` → `ChatPanel.vue`, `subir-cv.vue` (PDF upload + `ModelSelect`), `ofertas.vue` (full table + `Pagination`).
 - `app/composables/useOffersTable.ts` owns the TanStack Table **v9** setup (`useTable` + `tableFeatures`, not v8's `useVueTable`); pages just wire `OffersTable` + `Pagination`. No default sort — clicking a header toggles it.
-- `POST /api/chat` — body must be an AG-UI `RunAgentInput` (`threadId`, `runId`, `messages`, `tools`, `context`) parsed by `chatParamsFromRequestBody`; a bare `{ messages }` body is rejected. The per-request model arrives in `forwardedProps.model` (the client does `sendMessage(content, { body: { model } })`) and is resolved by `server/ai/utils/providers.ts`; unknown ids are 400. Streams SSE via `toServerSentEventsResponse`. Agent loop is capped at 20 iterations.
-- Search comes from the **Apify MCP server** (`createMCPClient`, http transport `https://mcp.apify.com?tools=search-actors,fetch-actor-details,call-actor,apify/web-search,apify/web-fetch`, Bearer key) — remote MCP tools, not local functions. Local tools wired into `chat()`: `get_cv_data` (latest CV profile) and `save_job_tool` (insert into `offers`, unique `url`, `onConflictDoNothing`, `match` 0–100).
-- Chat history uses `withPersistence(memoryPersistence())` → in-process memory only, wiped on server restart; `GET /api/chat` reconstructs a thread for the client. `ChatPanel.vue` hardcodes `threadId: 'chat-id'` + `persistence: true`, so every browser shares one thread per process.
-- `server/ai/utils/providers.ts` — `getAvailableModels()` builds the catalog from the adapters' model lists (compatible endpoint cached 10 min on success, 60 s on failure; if it fails the provider is hidden, with no env fallback). `getDefaultModelId(models)` honors `NUXT_DEFAULT_MODEL` and otherwise prefers `gpt-5-mini` / `claude-sonnet-4-5`; `resolveAdapter()` (async) whitelists the id before creating an adapter.
-- `server/api/models.get.ts` — GET `/api/models` → `{ models, default }`, never keys. The UI stores the picked id in the `ai-model` cookie via `app/composables/useModelSelection.ts` and renders it with `app/components/ModelSelect.vue` (searchable combobox grouped by provider; labels in `shared/models.ts`).
-- `server/ai/utils/tools.ts` — the zod schemas are the tool contract. `save_profile` is defined but **not passed to `chat()`** → dead code unless you wire it (CV extraction lives in `/api/cv`, not the chat agent).
-- `server/ai/utils/system.ts` — the Spanish system prompt; it is the spec for how the agent must use the tools (search → extract → score → save, only `match >= 60`). Update it whenever tool behaviour changes.
-- `server/api/cv.post.ts` — POST `/api/cv`: multipart field name **`file`** (plus optional `model`), PDF only (415), ≤ 5 MB (413), text extracted with `unpdf`, structured output validated by `CvSchema` → `saveCvProfile`. Requires a provider that supports structured output.
-- `server/api/offers.get.ts` — GET `/api/offers?limit=N` (limit optional) → rows ordered by id desc.
-- `shared/cvSchema.ts` — zod `CvSchema` + `CvProfile` type, used by both CV extraction and the `cv_profiles.data` JSON column. `shared/types.ts` holds `Offer`, `ProviderId`, `ModelOption`, `ModelsResponse`; `shared/models.ts` holds `PROVIDER_LABELS` / `toModelId`.
+- `POST /api/chat` requires an AG-UI `RunAgentInput` (`threadId`, `runId`, `messages`, `tools`, `context`); a bare `{ messages }` body is rejected. The per-request model arrives in `forwardedProps.model` (the client does `sendMessage(content, { body: { model } })`) and is whitelisted by `resolveAdapter()`; unknown ids are 400. SSE via `toServerSentEventsResponse`; agent loop capped at 20 iterations.
+- Search uses the Apify MCP over HTTP; `server/api/chat.post.ts` enables only `search-actors,fetch-actor-details,call-actor` (Bearer `NUXT_APIFY_API_KEY`). `server/ai/utils/system.ts` still tells the agent to use `apify--web-search` / `apify--web-fetch` / `get-actor-run` / `get-dataset-items` — don't assume those are wired; verify the MCP URL before changing the search flow. Local tools passed to `chat()`: `get_cv_data` (latest CV) and `save_job_tool` (unique `url`, `onConflictDoNothing`, `match` 0–100).
+- Chat history uses `withPersistence(memoryPersistence())` → in-process memory only, wiped on restart; `GET /api/chat` reconstructs the thread for the client. `ChatPanel.vue` hardcodes `threadId: 'chat-id'` + `persistence: true`, so every browser shares one thread per process.
+- `server/ai/utils/providers.ts` — `getDefaultModelId()` honors `NUXT_DEFAULT_MODEL`, then prefers `gpt-5-mini` (OpenAI) / `claude-sonnet-4-5` (Anthropic), then the first available. `resolveAdapter()` is async and whitelists ids.
+- `server/api/models.get.ts` — `/api/models` → `{ models, default }`, never keys; labels in `shared/models.ts`, rendering in `app/components/ModelSelect.vue`, cookie in `app/composables/useModelSelection.ts`.
+- `server/ai/utils/tools.ts` — the zod schemas are the tool contract. `save_profile` is defined but **not** passed to `chat()` → dead code unless wired (CV extraction lives in `/api/cv`, not the chat agent).
+- `server/ai/utils/system.ts` — the Spanish system prompt; it is the spec for tool use (search → extract → score → save, only `match >= 60`). Update it whenever tool behaviour changes.
+- `server/api/cv.post.ts` — `POST /api/cv`: multipart field **`file`** (plus optional `model`), PDF only (415), ≤ 5 MB (413), text extracted with `unpdf`, structured output validated by `CvSchema` → `saveCvProfile`; unreadable/encrypted PDF → 422. Needs a provider with structured output.
+- `server/api/offers.get.ts` — `GET /api/offers?limit=N` → `{ offers }` ordered by id desc; `limit` capped at 100, invalid values ignored.
+- `shared/cvSchema.ts` — zod `CvSchema` + `CvProfile` type, shared by CV extraction and the `cv_profiles.data` JSON column. `shared/types.ts` holds `Offer`, `ProviderId`, `ModelOption`, `ModelsResponse`; `shared/models.ts` holds `PROVIDER_LABELS` / `toModelId`.

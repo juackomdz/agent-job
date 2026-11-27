@@ -1,8 +1,10 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "a268fdbb-ca3f-41d2-ae1a-d544f9b3c498",
-  "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "id": "f7af056b-60fa-43fc-aa6d-8668e2c9c969",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
   "ddl": [
     {
       "name": "cv_profiles",
@@ -14,6 +16,10 @@
     },
     {
       "name": "offers",
+      "entityType": "tables"
+    },
+    {
+      "name": "tailored_cvs",
       "entityType": "tables"
     },
     {
@@ -187,9 +193,103 @@
       "table": "offers"
     },
     {
-      "columns": ["profile_id"],
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "id",
+      "entityType": "columns",
+      "table": "tailored_cvs"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "offer_id",
+      "entityType": "columns",
+      "table": "tailored_cvs"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "profile_id",
+      "entityType": "columns",
+      "table": "tailored_cvs"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "model",
+      "entityType": "columns",
+      "table": "tailored_cvs"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "data",
+      "entityType": "columns",
+      "table": "tailored_cvs"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "changes",
+      "entityType": "columns",
+      "table": "tailored_cvs"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "gaps",
+      "entityType": "columns",
+      "table": "tailored_cvs"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "table": "tailored_cvs"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "table": "tailored_cvs"
+    },
+    {
+      "columns": [
+        "profile_id"
+      ],
       "tableTo": "cv_profiles",
-      "columnsTo": ["id"],
+      "columnsTo": [
+        "id"
+      ],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -198,24 +298,70 @@
       "table": "cv_skills"
     },
     {
-      "columns": ["profile_id", "skill"],
+      "columns": [
+        "offer_id"
+      ],
+      "tableTo": "offers",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_tailored_cvs_offer_id_offers_id_fk",
+      "entityType": "fks",
+      "table": "tailored_cvs"
+    },
+    {
+      "columns": [
+        "profile_id"
+      ],
+      "tableTo": "cv_profiles",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_tailored_cvs_profile_id_cv_profiles_id_fk",
+      "entityType": "fks",
+      "table": "tailored_cvs"
+    },
+    {
+      "columns": [
+        "profile_id",
+        "skill"
+      ],
       "nameExplicit": false,
       "name": "cv_skills_pk",
       "entityType": "pks",
       "table": "cv_skills"
     },
     {
-      "columns": ["id"],
+      "columns": [
+        "id"
+      ],
       "nameExplicit": false,
       "name": "cv_profiles_pk",
       "table": "cv_profiles",
       "entityType": "pks"
     },
     {
-      "columns": ["id"],
+      "columns": [
+        "id"
+      ],
       "nameExplicit": false,
       "name": "offers_pk",
       "table": "offers",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "tailored_cvs_pk",
+      "table": "tailored_cvs",
       "entityType": "pks"
     },
     {
@@ -233,11 +379,22 @@
       "table": "cv_skills"
     },
     {
-      "columns": ["url"],
+      "columns": [
+        "url"
+      ],
       "nameExplicit": false,
       "name": "offers_url_unique",
       "entityType": "uniques",
       "table": "offers"
+    },
+    {
+      "columns": [
+        "offer_id"
+      ],
+      "nameExplicit": false,
+      "name": "tailored_cvs_offer_id_unique",
+      "entityType": "uniques",
+      "table": "tailored_cvs"
     }
   ],
   "renames": []

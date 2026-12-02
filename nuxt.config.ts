@@ -22,4 +22,7 @@ export default defineNuxtConfig({
     defaultModel: '',
     apifyApiKey: '',
   },
+  nitro: {
+    preset: 'bun'
+  }
 });

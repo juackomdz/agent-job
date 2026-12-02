@@ -12,12 +12,12 @@ const props = defineProps<{
 
 const sortingIcons = {
   asc: ArrowUpFromDot,
-  desc: ArrowDownToDot
-} as const
+  desc: ArrowDownToDot,
+} as const;
 
 const sortIcon = (direction: false | 'asc' | 'desc') => {
-  return direction ? sortingIcons[direction] : ArrowUpDown
-}
+  return direction ? sortingIcons[direction] : ArrowUpDown;
+};
 
 const table = props.table;
 </script>
@@ -45,10 +45,10 @@ const table = props.table;
             >
               <FlexRender :header="header" />
               <component
-              :is="sortIcon(header.column.getIsSorted())"
-              v-if="header.column.getCanSort()"
-              :size="12"
-              :class="header.column.getIsSorted() ? '' : 'opacity-50'"
+                :is="sortIcon(header.column.getIsSorted())"
+                v-if="header.column.getCanSort()"
+                :size="12"
+                :class="header.column.getIsSorted() ? '' : 'opacity-50'"
               />
             </th>
           </tr>

@@ -55,7 +55,7 @@ function normalizeList(values: string[], max: number): string[] {
 
 function formatPeriod(item: CvProfile['experience'][number]): string {
   const from = item.startDate ?? 'sin fecha';
-  const to = item.isCurrent ? 'actual' : item.endDate ?? 'sin fecha';
+  const to = item.isCurrent ? 'actual' : (item.endDate ?? 'sin fecha');
   return `${from} a ${to}`;
 }
 
@@ -130,14 +130,13 @@ export function mergeTailoredCv(profile: CvProfile, draft: TailoredCvDraft): CvP
 
   const headlineDraft = cleanText(draft.headline, 160);
   const headline =
-    keepsSeniority(profile.headline, headlineDraft) &&
-    keepsNumbers(profile.headline, headlineDraft)
-      ? headlineDraft ?? profile.headline
+    keepsSeniority(profile.headline, headlineDraft) && keepsNumbers(profile.headline, headlineDraft)
+      ? (headlineDraft ?? profile.headline)
       : profile.headline;
 
   const summaryDraft = cleanText(draft.summary, 1200);
   const summary = keepsNumbers(profile.summary, summaryDraft)
-    ? summaryDraft ?? profile.summary
+    ? (summaryDraft ?? profile.summary)
     : profile.summary;
 
   const byIndex = new Map(draft.experience.map((item) => [item.index, item]));
@@ -147,7 +146,7 @@ export function mergeTailoredCv(profile: CvProfile, draft: TailoredCvDraft): CvP
 
     const descriptionDraft = cleanText(rewritten.description, 1200);
     const description = keepsNumbers(item.description, descriptionDraft)
-      ? descriptionDraft ?? item.description
+      ? (descriptionDraft ?? item.description)
       : item.description;
 
     const achievements = rewritten.achievements

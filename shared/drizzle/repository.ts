@@ -44,11 +44,7 @@ export async function getOfferById(id: number) {
 
 export async function searchOffers(query: string, limit = 5) {
   const db = useDb();
-  const terms = query
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 4);
+  const terms = query.trim().split(/\s+/).filter(Boolean).slice(0, 4);
 
   const select = db
     .select({

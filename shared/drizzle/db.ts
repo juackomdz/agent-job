@@ -1,8 +1,7 @@
-import { drizzle } from 'drizzle-orm/bun-sqlite'
-import { Database } from 'bun:sqlite'
+import { drizzle } from 'drizzle-orm/bun-sqlite';
+import { Database } from 'bun:sqlite';
 
 function createDb() {
-
   const sqlite = new Database(process.env.DB_FILE_NAME! || './agent-job.db');
 
   return drizzle({ client: sqlite });

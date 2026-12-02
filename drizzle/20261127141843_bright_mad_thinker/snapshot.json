@@ -2,9 +2,7 @@
   "version": "7",
   "dialect": "sqlite",
   "id": "f7af056b-60fa-43fc-aa6d-8668e2c9c969",
-  "prevIds": [
-    "00000000-0000-0000-0000-000000000000"
-  ],
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
   "ddl": [
     {
       "name": "cv_profiles",
@@ -283,13 +281,9 @@
       "table": "tailored_cvs"
     },
     {
-      "columns": [
-        "profile_id"
-      ],
+      "columns": ["profile_id"],
       "tableTo": "cv_profiles",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -298,13 +292,9 @@
       "table": "cv_skills"
     },
     {
-      "columns": [
-        "offer_id"
-      ],
+      "columns": ["offer_id"],
       "tableTo": "offers",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -313,13 +303,9 @@
       "table": "tailored_cvs"
     },
     {
-      "columns": [
-        "profile_id"
-      ],
+      "columns": ["profile_id"],
       "tableTo": "cv_profiles",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -328,37 +314,28 @@
       "table": "tailored_cvs"
     },
     {
-      "columns": [
-        "profile_id",
-        "skill"
-      ],
+      "columns": ["profile_id", "skill"],
       "nameExplicit": false,
       "name": "cv_skills_pk",
       "entityType": "pks",
       "table": "cv_skills"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "cv_profiles_pk",
       "table": "cv_profiles",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "offers_pk",
       "table": "offers",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "tailored_cvs_pk",
       "table": "tailored_cvs",
@@ -379,18 +356,14 @@
       "table": "cv_skills"
     },
     {
-      "columns": [
-        "url"
-      ],
+      "columns": ["url"],
       "nameExplicit": false,
       "name": "offers_url_unique",
       "entityType": "uniques",
       "table": "offers"
     },
     {
-      "columns": [
-        "offer_id"
-      ],
+      "columns": ["offer_id"],
       "nameExplicit": false,
       "name": "tailored_cvs_offer_id_unique",
       "entityType": "uniques",

@@ -8,12 +8,7 @@ import {
 } from '@tanstack/ai';
 import { createMCPClient } from '@tanstack/ai-mcp';
 import { withPersistence } from '@tanstack/ai-persistence';
-import {
-  save_job,
-  get_data,
-  find_offers,
-  createGenerateTailoredCvTool,
-} from '../ai/utils/tools';
+import { save_job, get_data, find_offers, createGenerateTailoredCvTool } from '../ai/utils/tools';
 import { system_prompt } from '../ai/utils/system';
 import { resolveAdapter } from '../ai/utils/providers';
 import { persistence } from '../ai/utils/persistence';

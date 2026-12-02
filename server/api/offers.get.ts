@@ -29,8 +29,7 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     throw createError({
       statusCode: 500,
-      message: `error: ${error}`
-    })
+      message: `error: ${error}`,
+    });
   }
-
 });

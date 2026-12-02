@@ -38,7 +38,9 @@ try {
     copied += 1;
   }
 
-  console.log(`[fonts] ${copied}/${FILES.length} fuentes Roboto copiadas a server/assets/fonts/roboto`);
+  console.log(
+    `[fonts] ${copied}/${FILES.length} fuentes Roboto copiadas a server/assets/fonts/roboto`,
+  );
 } catch (error) {
   console.warn(
     `[fonts] no se pudieron copiar las fuentes Roboto (${error instanceof Error ? error.message : error}). ` +

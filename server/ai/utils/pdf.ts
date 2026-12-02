@@ -161,7 +161,9 @@ function experienceBlock(item: CvProfile['experience'][number]): PdfNode {
   const heading = [clean(item.title, 120), clean(item.company, 120)].filter(Boolean).join(' — ');
   const dates = formatRange(item.startDate, item.endDate, item.isCurrent);
   const description = clean(item.description, 1200);
-  const achievements = item.achievements.map((achievement) => clean(achievement, 400)).filter(Boolean);
+  const achievements = item.achievements
+    .map((achievement) => clean(achievement, 400))
+    .filter(Boolean);
 
   const stack: PdfNode[] = [
     {
@@ -202,7 +204,11 @@ export async function renderCvPdf(profile: CvProfile): Promise<Buffer> {
   const rawName = clean(profile.fullName, 120);
   const fullName = rawName || 'Curriculum Vitae';
   const headline = clean(profile.headline, 160);
-  const contact = [clean(profile.email, 120), clean(profile.phone, 60), clean(profile.location, 120)]
+  const contact = [
+    clean(profile.email, 120),
+    clean(profile.phone, 60),
+    clean(profile.location, 120),
+  ]
     .filter(Boolean)
     .join(' · ');
   const links = profile.links
@@ -218,9 +224,7 @@ export async function renderCvPdf(profile: CvProfile): Promise<Buffer> {
       ...(headline
         ? [{ text: headline, fontSize: 11, color: '#444444', margin: [0, 2, 0, 0] }]
         : []),
-      ...(contact
-        ? [{ text: contact, fontSize: 9, color: '#555555', margin: [0, 4, 0, 0] }]
-        : []),
+      ...(contact ? [{ text: contact, fontSize: 9, color: '#555555', margin: [0, 4, 0, 0] }] : []),
       ...(links.length
         ? [
             {

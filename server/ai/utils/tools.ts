@@ -114,9 +114,7 @@ export const find_offers = toolDefinition({
     const offers = await searchOffers(query, limit ?? 5);
     return { offers };
   } catch (error) {
-    throw new Error(
-      `find_offers falló: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    throw new Error(`find_offers falló: ${error instanceof Error ? error.message : String(error)}`);
   }
 });
 

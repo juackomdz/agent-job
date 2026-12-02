@@ -137,12 +137,18 @@ test.describe('CV adaptado (modelo real)', { tags: ['live'] }, () => {
       await waitForHydration(browser);
       await screen.getByRole('button', 'Generar CV adaptado para Desarrollador Full Stack').tap();
 
-      const download = screen.getByRole('link', 'Descargar CV adaptado para Desarrollador Full Stack');
+      const download = screen.getByRole(
+        'link',
+        'Descargar CV adaptado para Desarrollador Full Stack',
+      );
       await expect(download).toBeVisible({ timeout: 300_000 });
       const firstHref = await download.getAttribute('href');
       expect(firstHref).toMatch(/^\/api\/tailored-cvs\/.+\/pdf$/);
 
-      const regenerate = screen.getByRole('button', 'Regenerar CV adaptado para Desarrollador Full Stack');
+      const regenerate = screen.getByRole(
+        'button',
+        'Regenerar CV adaptado para Desarrollador Full Stack',
+      );
       await regenerate.tap();
       await expect(regenerate).toBeEnabled({ timeout: 300_000 });
       await expect(download).toHaveAttribute('href', firstHref!);

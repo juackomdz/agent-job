@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import type { Offer } from '#shared/types';
 
+useHead({
+  title: 'Tus Ofertas'
+});
+
 const { data, pending } = await useFetch<{ offers: Offer[] }>('/api/offers');
 
 const offers = computed(() => data.value?.offers ?? []);

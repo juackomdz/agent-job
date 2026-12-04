@@ -2,6 +2,10 @@
 import { computed } from 'vue';
 import type { Offer } from '#shared/types';
 
+useHead({
+  title:'Agent Job'
+});
+
 const { data: offersData, pending: offersPending } = await useFetch<{ offers: Offer[] }>(
   '/api/offers',
 );

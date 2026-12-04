@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
+useHead({
+  title: 'Sube tu CV'
+});
+
 type Estado = 'idle' | 'enviando' | 'extrayendo' | 'guardando' | 'listo' | 'error';
 
 const MENSAJES: Record<Estado, string> = {
